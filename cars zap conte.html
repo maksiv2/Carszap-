@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>CarsZap</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f0fdf4; margin: 0; padding: 0; color: #064e3b; }
+    header { background: #047857; color: white; text-align: center; padding: 20px; font-size: 34px; font-weight: bold; letter-spacing: 2px; }
+    header span.wheel { display: inline-block; width: 28px; height: 28px; border: 3px solid white; border-radius: 50%; margin: 0 4px; vertical-align: middle; }
+    .container { max-width: 900px; margin: 20px auto; padding: 20px; }
+    .search { width: 100%; padding: 10px; font-size: 16px; margin-bottom: 20px; border: 1px solid #6ee7b7; border-radius: 6px; }
+    form { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    input { padding: 10px; font-size: 14px; border: 1px solid #6ee7b7; border-radius: 6px; }
+    button { padding: 10px 15px; border: none; background: #047857; color: white; cursor: pointer; border-radius: 6px; transition: 0.3s; }
+    button:hover { background: #065f46; }
+    .container-block { background: white; border: 2px solid #6ee7b7; border-radius: 10px; margin-bottom: 20px; padding: 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    .container-title { font-weight: bold; font-size: 18px; margin-bottom: 10px; color: #065f46; }
+    .part { background: #ecfdf5; padding: 8px 10px; margin-bottom: 6px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #a7f3d0; }
+    .delete { color: red; font-weight: bold; cursor: pointer; margin-left: 10px; }
+    footer { text-align: center; padding: 15px; background: #047857; color: white; margin-top: 20px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    C<span class="wheel"></span>rsZ<span class="wheel"></span>p
+  </header>
+
+  <div class="container">
+    <input type="text" id="search" class="search" placeholder="Поиск запчасти...">
+
+    <form id="addForm">
+      <input type="text" id="name" placeholder="Название запчасти" required>
+      <input type="number" id="price" placeholder="Цена (AED)" required>
+      <input type="number" id="qty" placeholder="Кол-во" required min="1" value="1">
+      <input type="number" id="containerNum" placeholder="№ контейнера (1-100)" required min="1" max="100">
+      <button type="submit">Добавить</button>
+    </form>
+
+    <div id="partsList"></div>
+  </div>
+
+  <footer>
+    © Все права защищены | Sudilovskiy Development
+  </footer>
+
+  <script>
+    const form = document.getElementById('addForm');
+    const nameInput = document.getElementById('name');
+    const priceInput = document.getElementById('price');
+    const qtyInput = document.getElementById('qty');
+    const containerInput = document.getElementById('containerNum');
+    const partsList = document.getElementById('partsList');
+    const searchInput = document.getElementById('search');
+
+    let parts = JSON.parse(localStorage.getItem('parts')) || [];
+
+    function renderParts(filter = '') {
+      partsList.innerHTML = '';
+      // группируем по контейнерам
+      let containers = {};
+      parts.filter(p => p.name.toLowerCase().includes(filter.toLowerCase())).forEach(p => {
+        if (!containers[p.container]) containers[p.container] = [];
+        containers[p.container].push(p);
+      });
+
+      Object.keys(containers).sort((a,b) => a-b).forEach(containerNum => {
+        const containerDiv = document.createElement('div');
+        containerDiv.className = 'container-block';
+        containerDiv.innerHTML = `<div class="container-title">📦 Контейнер ${containerNum}</div>`;
+        
+        containers[containerNum].forEach((part, index) => {
+          const div = document.createElement('div');
+          div.className = 'part';
+          div.innerHTML = `
+            <span>${part.name} — ${part.price} AED × ${part.qty} шт.</span>
+            <span class="delete" onclick="deletePart(${part.id})">✖</span>
+          `;
+          containerDiv.appendChild(div);
+        });
+
+        partsList.appendChild(containerDiv);
+      });
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const name = nameInput.value.trim();
+      const price = parseFloat(priceInput.value);
+      const qty = parseInt(qtyInput.value);
+      const containerNum = parseInt(containerInput.value);
+      if(name && price && qty > 0 && containerNum >= 1 && containerNum <= 100){
+        parts.push({ id: Date.now(), name, price, qty, container: containerNum });
+        localStorage.setItem('parts', JSON.stringify(parts));
+        renderParts(searchInput.value);
+        form.reset();
+        qtyInput.value = 1;
+      }
+    });
+
+    function deletePart(id){
+      const pass = prompt("Введите пароль для удаления:");
+      if(pass === '1243'){
+        parts = parts.filter(p => p.id !== id);
+        localStorage.setItem('parts', JSON.stringify(parts));
+        renderParts(searchInput.value);
+      } else {
+        alert("Неверный пароль!");
+      }
+    }
+
+    searchInput.addEventListener('input', e => renderParts(e.target.value));
+
+    renderParts();
+  </script>
+</body>
+</html>
